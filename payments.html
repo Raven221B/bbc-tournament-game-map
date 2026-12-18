@@ -16,7 +16,7 @@
     .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.stat{background:#152235;border:1px solid #304158;padding:15px;border-radius:12px}.stat strong{font-size:25px;display:block}.stat small{display:block}
     .scroll{overflow:auto}table{width:100%;border-collapse:collapse;min-width:1030px}th,td{border-bottom:1px solid #304158;padding:11px 9px;text-align:left;vertical-align:top}th{font-size:12px;color:#b4c3d4;white-space:nowrap}td{font-variant-numeric:tabular-nums}
     .status{display:inline-block;padding:4px 8px;border-radius:16px;font-size:11px;font-weight:800;background:#29405c;color:#d9eaff;white-space:nowrap}
-    .status.paid{color:#b4ffce;background:#174332}.status.waived{color:#ffe4a5;background:#524020}.status.over{color:#ffc8c8;background:#522c34}
+    .status.paid{color:#b4ffce;background:#174332}.status.not-paid{color:#ffc8c8;background:#522c34}.status.over{color:#ffc8c8;background:#522c34}
     .notice{border-left:3px solid #f2d084;padding:10px 14px;background:#2b3040;border-radius:5px}.error{color:#ffb4b4}.good{color:#78e8ad}
     a{color:#b6e4ff}a:hover{text-decoration:none}[hidden]{display:none!important}
     @media(max-width:760px){main{padding:10px}header{padding:18px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:23px}}
@@ -24,7 +24,7 @@
   </style>
 </head>
 <body>
-<header><div><small>BBC MINI FUN GAME · OWNER-ONLY FINANCIAL CONTROL</small><h1>Individual Player Payment Management</h1><p class="muted">Separate records per player · Admin-only status and adjustments · Editable owner-only fees &amp; player payment status</p></div></header>
+<header><div><small>BBC MINI FUN GAME · OWNER-ONLY FINANCIAL CONTROL</small><h1>Individual Player Payment Management</h1><p class="muted">Separate records per player · Owner-only payment status and fee settings</p></div></header>
 <main>
   <section class="panel" id="loginPanel">
     <h2>BBC Tournament Owner Login</h2>
@@ -39,7 +39,7 @@
   <section id="dashboard" hidden>
     <section class="panel">
       <div class="row between"><div><h2>Owner Payment Dashboard</h2><p class="muted" id="lastRefresh">Not loaded</p></div><div class="row"><button id="refresh" class="primary" type="button">Refresh</button><button id="sync" type="button">Sync Approved Players</button><button id="logout" type="button">Sign out</button></div></div>
-      <p class="notice">Owner-only controls. PAID records actual money received; WAIVED needs a reason and creates no payment transaction. Withdrawn registrations remain in history. Match-based shuttlecock charges remain unavailable until valid completed matches are allocated per player.</p>
+      <p class="notice">Select Paid or Not Paid for each player. Payment status is an owner-managed label; changing it does not create, reverse, or erase recorded receipts. Withdrawn registrations remain in history.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </section>
     <section class="panel">
@@ -57,28 +57,26 @@
     </section>
     <section class="stats" aria-label="Payment summary">
       <div class="stat"><small>Active player records</small><strong id="recordCount">—</strong></div>
-      <div class="stat"><small>Awaiting fee / match allocation</small><strong id="awaitingCount">—</strong></div>
+      <div class="stat"><small>Not Paid players</small><strong id="awaitingCount">—</strong></div>
       <div class="stat"><small>Recorded money received (₱)</small><strong id="paidSum">—</strong></div>
       <div class="stat"><small>Known outstanding balance (₱)</small><strong id="balanceSum">—</strong><small id="balanceNote">Only fully calculated fees</small></div>
     </section>
     <section class="panel">
-      <div class="row controls"><input id="search" type="search" placeholder="Search player or category"><select id="category"><option value="">All categories</option></select><select id="paymentStatus"><option value="">All tags</option><option>PAID</option><option>UNPAID</option><option>WAIVED</option><option value="AWAITING FINAL FEE">Awaiting final fee</option></select><label class="row" style="margin:0"><input id="showWithdrawn" type="checkbox" style="width:auto"> Show withdrawn history</label></div>
-      <div class="scroll"><table><thead><tr><th>Player</th><th>Category</th><th>Registration</th><th>Matches billed</th><th>Official total</th><th>Received</th><th>Adjustment</th><th>Balance</th><th>Tag</th><th>Action</th></tr></thead><tbody id="paymentRows"></tbody></table></div>
+      <div class="row controls"><input id="search" type="search" placeholder="Search player or category"><select id="category"><option value="">All categories</option></select><select id="paymentStatus"><option value="">All payment statuses</option><option value="PAID">Paid</option><option value="NOT_PAID">Not Paid</option></select><label class="row" style="margin:0"><input id="showWithdrawn" type="checkbox" style="width:auto"> Show withdrawn history</label></div>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Category</th><th>Registration</th><th>Matches billed</th><th>Official total</th><th>Received</th><th>Adjustment</th><th>Balance</th><th>Payment status</th><th>Action</th></tr></thead><tbody id="paymentRows"></tbody></table></div>
       <p class="muted" id="resultsCount"></p>
     </section>
     <section class="panel" id="adminActions" hidden>
       <h2>Manage Selected Player</h2><p id="selectedPlayer"></p>
       <p class="muted" id="selectedBalance"></p>
-      <div class="feegrid">
-       <div><label for="adminTag">Admin action</label><select id="adminTag"><option value="RECORD_PAID">PAID — record actual receipt</option><option value="TAG_UNPAID">UNPAID — no money received</option><option value="WAIVE">WAIVED — excuse payment</option><option value="UNWAIVE">Remove waiver</option><option value="ADJUST">Adjust charge (+/-)</option></select></div>
-       <div><label for="paymentAmount">Amount received / adjustment (₱)</label><input id="paymentAmount" type="number" step="0.01" placeholder="0.00"></div>
-       <div><label for="paymentMethod">Method (for PAID)</label><select id="paymentMethod"><option>Cash</option><option>GCash</option><option>Bank Transfer</option><option>Other</option></select></div>
+      <div class="row controls">
+        <label for="adminTag" style="margin:0">Payment status</label>
+        <select id="adminTag"><option value="PAID">Paid</option><option value="NOT_PAID">Not Paid</option></select>
+        <button id="saveAdminAction" class="primary" type="button">Save Payment Status</button>
+        <button id="cancelAction" type="button">Cancel</button>
       </div>
-      <label for="paymentReference">Reference (optional)</label><input id="paymentReference" maxlength="250" style="width:100%;margin-bottom:10px" placeholder="GCash reference number">
-      <label for="adjustmentReason">Reason (required)</label><input id="adjustmentReason" maxlength="300" style="width:100%;margin-bottom:12px" placeholder="Explain the admin action">
-      <div class="row"><button id="saveAdminAction" class="primary" type="button">Confirm &amp; Save Admin Action</button><button id="cancelAction" type="button">Cancel</button></div>
       <p class="muted" id="actionMessage" role="status"></p>
-      <p class="notice">Payment receipts are recorded through the existing audited transaction function. Adjustments are separate, auditable charge credits or additions. This does not edit or erase historical receipts.</p>
+      <p class="muted">Payment status is saved separately from the historical receipt and adjustment ledger.</p>
     </section>
     <p class="muted">Payment actions are restricted server-side to active BBC owner accounts. Previous tournament scores, archived history, and fixtures are never modified here.</p>
   </section>
@@ -90,7 +88,7 @@ const OWNER='3e8a0bac-9b72-4b1a-a1da-608a7b0fae1a';
 const db=window.supabase?.createClient('https://vcshzqjozgzsgaknsjzq.supabase.co','sb_publishable_PFxb5Crp0VaeStU9hosP2g_E-SIDyqs',{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
 const money=v=>v==null?'—':'₱'+Number(v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-let authorized=false,snapshot=null,viewRows=[],selected=null;
+let authorized=false,snapshot=null,viewRows=[],selected=null,manualStatuses=new Map();
 function status(t,bad=false){$('status').textContent=t;$('status').className=bad?'error':'muted'}
 function note(id,t,bad=false){$(id).textContent=t;$(id).className=bad?'error':'muted'}
 const num=x=>Number(x)||0;
@@ -120,7 +118,7 @@ function normalize(){
    ? num(p.tournament_fee)+num(p.queuing_fee)+num(p.shuttlecock_unit_price)*num(matches)+adjustment:null;
   const received=num(p.amount_paid);
   const balance=waived?0:official==null?null:Math.max(0,official-received);
-  const tag=waived?'WAIVED':official==null?'AWAITING FINAL FEE':received>=Math.max(0,official)?'PAID':'UNPAID';
+  const tag=manualStatuses.get(String(p.id))||(!waived&&official!=null&&received>=Math.max(0,official)?'PAID':'NOT_PAID');
   return {...p,registration:r,player,display:nick?`${player} (${nick})`:player,events:es,waived,adjustment,official,received,balance,tag};
  }).filter(Boolean);
 }
@@ -133,20 +131,25 @@ function draw(){
  const body=$('paymentRows');body.replaceChildren();
  for(const r of list){const tr=body.insertRow();cell(tr,r.display);cell(tr,r.registration.category);cell(tr,r.registration.status);
  cell(tr,r.allocated_matches??'Not assigned');cell(tr,money(r.official));cell(tr,money(r.received));cell(tr,money(r.adjustment));cell(tr,money(r.balance));
- const b=document.createElement('span');b.className='status '+(r.tag==='PAID'?'paid':r.tag==='WAIVED'?'waived':'');b.textContent=r.tag;tr.insertCell().appendChild(b);
+ const b=document.createElement('span');b.className='status '+(r.tag==='PAID'?'paid':'not-paid');b.textContent=r.tag==='PAID'?'Paid':'Not Paid';tr.insertCell().appendChild(b);
  const btn=document.createElement('button');btn.textContent='Manage';btn.addEventListener('click',()=>pick(r));tr.insertCell().appendChild(btn)}
  if(!list.length){const tr=body.insertRow();cell(tr,'No matching payment records').colSpan=10}
  $('resultsCount').textContent=`Showing ${list.length} of ${active.length} records (${viewRows.length} incl. history).`;
  const current=viewRows.filter(r=>r.registration.status==='registered');
  $('recordCount').textContent=current.length;
- $('awaitingCount').textContent=current.filter(r=>r.official==null).length;
+ $('awaitingCount').textContent=current.filter(r=>r.tag==='NOT_PAID').length;
  $('paidSum').textContent=money(viewRows.reduce((s,r)=>s+r.received,0));
  const known=current.filter(r=>r.balance!=null).reduce((s,r)=>s+r.balance,0);
  $('balanceSum').textContent=money(known);
  $('balanceNote').textContent='Excludes players awaiting finalized match allocation';
 }
 async function refresh(){if(!authorized)return;$('refresh').disabled=true;status('Loading BBC payment records…');
- try{snapshot=await rpc('bbc_payment_admin_dashboard');viewRows=normalize();
+ try{
+ snapshot=await rpc('bbc_payment_admin_dashboard');
+ const {data: overrides,error: overrideError}=await db.from('bbc_payment_simple_status').select('payment_id,status');
+ if(overrideError)throw Error('Payment status storage unavailable. Install the payment status SQL migration first. '+overrideError.message);
+ manualStatuses=new Map((overrides||[]).map(x=>[String(x.payment_id),x.status]));
+ viewRows=normalize();
  const s=snapshot.settings||{};$('feeBadge').textContent=(s.fee_status||'unknown').toUpperCase();
  $('tournamentFee').value=s.tournament_fee??'';$('queueFee').value=s.queuing_fee??'';$('shuttleFee').value=s.shuttlecock_fee??'';
  const cats=[...new Set(viewRows.map(r=>r.registration.category))].sort();const old=$('category').value;
@@ -155,8 +158,8 @@ async function refresh(){if(!authorized)return;$('refresh').disabled=true;status
  if(selected){selected=viewRows.find(r=>r.id===selected.id)||null;if(selected)pick(selected);else $('adminActions').hidden=true}
  }catch(e){status('Load failed: '+e.message,true)}finally{$('refresh').disabled=false}}
 function pick(r){selected=r;$('adminActions').hidden=false;$('selectedPlayer').textContent=r.display+' · '+r.registration.category+' · '+r.registration.status;
- $('selectedBalance').textContent='Official total: '+money(r.official)+' · Received: '+money(r.received)+' · Balance: '+money(r.balance)+' · Status: '+r.tag;
- $('adminTag').value=r.waived?'UNWAIVE':r.tag==='PAID'?'ADJUST':'RECORD_PAID';$('paymentAmount').value='';$('paymentReference').value='';$('adjustmentReason').value='';note('actionMessage','');
+ $('selectedBalance').textContent='Official total: '+money(r.official)+' · Received: '+money(r.received)+' · Balance: '+money(r.balance)+' · Status: '+(r.tag==='PAID'?'Paid':'Not Paid');
+ $('adminTag').value=r.tag;note('actionMessage','');
  $('adminActions').scrollIntoView({behavior:'smooth',block:'start'})}
 async function saveFees(finalize){
  const t=$('tournamentFee').value.trim(),q=$('queueFee').value.trim(),s=$('shuttleFee').value.trim(),reason=$('feeReason').value.trim();
@@ -173,25 +176,19 @@ async function sync(){if(!confirm('Create missing individual payment records for
  $('sync').disabled=true;try{const n=await rpc('bbc_payment_sync_approved');status(`Synchronization completed: ${n} new player payment record(s) created.`);await refresh()}
  catch(e){status('Sync failed: '+e.message,true)}finally{$('sync').disabled=false}}
 async function action(){if(!selected)return;
- const kind=$('adminTag').value,amtText=$('paymentAmount').value.trim(),amt=Number(amtText),reason=$('adjustmentReason').value.trim();
- if(reason.length<3){note('actionMessage','A reason is required.',true);return}
- if(kind==='RECORD_PAID'&&(!selected.official&&selected.official!==0)){note('actionMessage','Finalize fees and assign completed matches before recording PAID.',true);return}
- if(['RECORD_PAID','ADJUST'].includes(kind)&&(!amtText||!Number.isFinite(amt)||Math.abs(Math.round(amt*100)-amt*100)>1e-6||(kind==='RECORD_PAID'&&amt<=0)||(kind==='ADJUST'&&amt===0))){note('actionMessage','Enter a valid nonzero two-decimal amount.',true);return}
- if(kind==='RECORD_PAID'&&selected.received+amt < selected.official){note('actionMessage','This receipt will not settle the entire balance. Enter the correct total to tag PAID.',true);return}
- if(!confirm(`Confirm ${kind} for ${selected.display}? This action will be logged.`))return;
+ const paymentId=String(selected.id),kind=$('adminTag').value;
+ if(!['PAID','NOT_PAID'].includes(kind)){note('actionMessage','Select a valid payment status.',true);return}
  $('saveAdminAction').disabled=true;
  try{
-  if(kind==='RECORD_PAID'){
-    // Existing trusted payment RPC records actual receipt, atomically and idempotently.
-    const key=crypto.randomUUID();
-    await rpc('bbc_payment_record_owner_receipt',{p_payment_id:selected.id,p_amount:amt,p_method:$('paymentMethod').value,p_reference:$('paymentReference').value.trim()||null,p_notes:reason,p_request_key:key});
-  }else{
-    await rpc('bbc_payment_admin_action',{p_payment:selected.id,p_action:kind,p_adjustment:kind==='ADJUST'?amt:0,p_reason:reason});
-  }
-  note('actionMessage','Action recorded.');await refresh();
- }catch(e){note('actionMessage','Action failed: '+e.message,true)}finally{$('saveAdminAction').disabled=false}
+  await owner();
+  const {error}=await db.from('bbc_payment_simple_status').upsert({payment_id:paymentId,status:kind},{onConflict:'payment_id'});
+  if(error)throw Error(error.message);
+  selected=null;$('adminActions').hidden=true;
+  await refresh();
+  if(!$('status').classList.contains('error'))status('Payment status saved.');
+ }catch(e){note('actionMessage','Save failed: '+e.message,true)}finally{$('saveAdminAction').disabled=false}
 }
-async function signout(message='Signed out'){authorized=false;snapshot=null;viewRows=[];selected=null;$('dashboard').hidden=true;$('loginPanel').hidden=false;$('password').value='';
+async function signout(message='Signed out'){authorized=false;snapshot=null;viewRows=[];selected=null;manualStatuses.clear();$('adminActions').hidden=true;$('dashboard').hidden=true;$('loginPanel').hidden=false;$('password').value='';
  if(db)await db.auth.signOut();note('loginStatus',message)}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;
  try{const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await owner();authorized=true;$('loginPanel').hidden=true;$('dashboard').hidden=false;await refresh()}
